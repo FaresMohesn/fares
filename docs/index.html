@@ -51,6 +51,28 @@
     <div><div class="n" style="color:#f87171" id="sOff">—</div><div class="l">موقوف/خلص</div></div>
   </div>
 
+  <!-- إحصائيات المستخدمين -->
+  <div class="card">
+    <div class="row" style="align-items:center">
+      <b style="flex:1">📊 إحصائيات المستخدمين</b>
+      <button class="b-gray" id="refreshStats" style="flex:none;padding:8px 14px">تحديث 🔄</button>
+    </div>
+    <div class="stat" style="margin-top:10px">
+      <div><div class="n" id="stInstalls">—</div><div class="l">كل المستخدمين</div></div>
+      <div><div class="n" style="color:#4ade80" id="stToday">—</div><div class="l">نشط النهاردة</div></div>
+      <div><div class="n" style="color:#67e8f9" id="stNew">—</div><div class="l">جديد النهاردة</div></div>
+    </div>
+    <div class="stat">
+      <div><div class="n" id="stWeek">—</div><div class="l">نشط الأسبوع</div></div>
+      <div><div class="n" id="stMonth">—</div><div class="l">نشط الشهر</div></div>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">
+      <div style="flex:1;min-width:150px"><div class="muted" style="margin-bottom:4px">🌍 أكتر الدول</div><div id="byCountry" class="muted" style="font-size:13px;line-height:1.7">—</div></div>
+      <div style="flex:1;min-width:150px"><div class="muted" style="margin-bottom:4px">📦 النسخ</div><div id="byVersion" class="muted" style="font-size:13px;line-height:1.7">—</div></div>
+    </div>
+    <div class="muted" style="margin-top:8px;font-size:12px">كل الأرقام مجهولة — مفيش أي بيانات شخصية.</div>
+  </div>
+
   <!-- إضافة مشترك -->
   <div class="card">
     <b>➕ إضافة / تحديث مشترك</b>
@@ -200,12 +222,24 @@ async function makeCode(){
 }
 $("mkBtn").onclick=makeCode;
 $("copyCode").onclick=()=>{ navigator.clipboard.writeText($("codeVal").textContent).then(()=>toast("اتنسخ ✔")); };
+async function loadStats(){
+  try{
+    const s=(await rpc("admin_stats",{p_pass:PASS}))[0]||{};
+    $("stInstalls").textContent=s.total||0; $("stToday").textContent=s.active_today||0; $("stNew").textContent=s.new_today||0;
+    $("stWeek").textContent=s.active_week||0; $("stMonth").textContent=s.active_month||0;
+    const c=await rpc("admin_by_country",{p_pass:PASS});
+    $("byCountry").innerHTML=c&&c.length?c.map(x=>esc(x.country)+": <b>"+x.cnt+"</b>").join("<br>"):"لسه مفيش";
+    const v=await rpc("admin_by_version",{p_pass:PASS});
+    $("byVersion").innerHTML=v&&v.length?v.map(x=>"v"+esc(x.version)+": <b>"+x.cnt+"</b>").join("<br>"):"لسه مفيش";
+  }catch(e){ $("byCountry").textContent="✖ "+e.message; }
+}
+$("refreshStats").onclick=loadStats;
 $("addBtn").onclick=addSub;
 $("refresh").onclick=load;
 $("search").oninput=render;
 
 async function tryLogin(p){
-  try{ await rpc("admin_list",{p_pass:p}); PASS=p; localStorage.setItem("faresPass",p); $("gate").style.display="none"; load(); return true; }
+  try{ await rpc("admin_list",{p_pass:p}); PASS=p; localStorage.setItem("faresPass",p); $("gate").style.display="none"; load(); loadStats(); return true; }
   catch(e){ return false; }
 }
 $("gateBtn").onclick=async()=>{
