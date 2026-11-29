@@ -75,6 +75,31 @@
     <div class="muted" id="addMsg" style="margin-top:8px"></div>
   </div>
 
+  <!-- توليد كود للمشترك -->
+  <div class="card">
+    <b>🎟️ توليد كود للمشترك</b>
+    <div class="muted" style="margin-top:4px">اعمل كود، ابعته للمشترك، وهو يحطه في خانة "كود التفعيل" في البرنامج فيتفعّل لوحده على جهازه.</div>
+    <label>الاسم / ملاحظة (اختياري)</label>
+    <input id="cNm" placeholder="مثلاً: أحمد — فيسبوك" autocomplete="off">
+    <label>مدة الاشتراك</label>
+    <select id="cDur">
+      <option value="30">شهر</option>
+      <option value="90">3 شهور</option>
+      <option value="180">6 شهور</option>
+      <option value="365">سنة</option>
+      <option value="0">مدى الحياة</option>
+    </select>
+    <div class="row" style="margin-top:12px">
+      <button class="b-cyan" id="mkBtn">🎟️ توليد كود</button>
+    </div>
+    <div id="codeOut" class="hide" style="margin-top:12px;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:14px;text-align:center">
+      <div class="muted" style="font-size:12px">الكود — ابعته للمشترك</div>
+      <div id="codeVal" style="font-family:Consolas,monospace;font-size:26px;font-weight:bold;color:#67e8f9;letter-spacing:2px;margin:6px 0;word-break:break-all"></div>
+      <button class="b-green" id="copyCode" style="padding:9px 18px">📋 نسخ الكود</button>
+    </div>
+    <div class="muted" id="mkMsg" style="margin-top:8px"></div>
+  </div>
+
   <!-- القائمة -->
   <div class="card">
     <div class="row" style="align-items:center">
@@ -164,6 +189,17 @@ function render(){
     box.appendChild(d);
   });
 }
+async function makeCode(){
+  $("mkBtn").disabled=true; $("mkMsg").textContent="بعمل الكود...";
+  try{
+    const code=await rpc("admin_make_code",{p_pass:PASS,p_days:parseInt($("cDur").value,10),p_name:$("cNm").value.trim()||null});
+    $("codeVal").textContent=code; $("codeOut").classList.remove("hide");
+    $("mkMsg").textContent="✔ اتعمل الكود — انسخه وابعته للمشترك."; $("cNm").value=""; toast("الكود جاهز ✔");
+  }catch(e){ $("mkMsg").textContent="✖ "+e.message; }
+  $("mkBtn").disabled=false;
+}
+$("mkBtn").onclick=makeCode;
+$("copyCode").onclick=()=>{ navigator.clipboard.writeText($("codeVal").textContent).then(()=>toast("اتنسخ ✔")); };
 $("addBtn").onclick=addSub;
 $("refresh").onclick=load;
 $("search").oninput=render;
