@@ -175,6 +175,8 @@
     </div>
   </details>
 
+  <div class="card"><div class="row" style="align-items:center"><b style="flex:1">🐞 أعطال البرنامج (آخر 200)</b><button class="b-gray" id="crashRefresh" style="flex:none;padding:8px 14px">تحديث 🔄</button><button class="b-red" id="crashClear" style="flex:none;padding:8px 14px;margin-right:6px">مسح الكل</button></div><div class="count" id="crashCount">—</div><div id="crashList"></div></div>
+
   <div class="toast hide" id="toast"></div>
 
   <!-- بوابة الدخول -->
@@ -332,7 +334,7 @@ $("refresh").onclick=load;
 $("search").oninput=render;
 
 async function tryLogin(p){
-  try{ await rpc("admin_list",{p_pass:p}); PASS=p; localStorage.setItem("faresPass",p); $("gate").style.display="none"; loadAcct(); load(); loadStats(); return true; }
+  try{ await rpc("admin_list",{p_pass:p}); PASS=p; localStorage.setItem("faresPass",p); $("gate").style.display="none"; loadAcct(); load(); loadStats(); loadCrashes(); return true; }
   catch(e){ return false; }
 }
 $("gateBtn").onclick=async()=>{
@@ -345,5 +347,7 @@ $("gatePass").addEventListener("keydown",e=>{ if(e.key==="Enter")$("gateBtn").cl
 
 if(PASS){ tryLogin(PASS).then(ok=>{ if(!ok){ PASS=""; localStorage.removeItem("faresPass"); $("gate").style.display="flex"; } }); }
 else { $("gate").style.display="flex"; }
+
+async function loadCrashes(){try{var rows=await rpc("admin_crashes",{p_pass:PASS,p_limit:200})||[];$("crashCount").textContent=rows.length+" عطل";var box=$("crashList");box.innerHTML="";if(!rows.length){box.innerHTML="<div class='muted'>مفيش أعطال — تمام ✔</div>";return;}rows.forEach(function(c){var d=document.createElement("div");d.className="sb";var t=new Date(c.created_at).toLocaleString("ar-EG");d.innerHTML="<div class='top'><div class='nm'>"+esc(c.where_at||"")+" — v"+esc(c.version||"")+"</div><span class='muted' style='font-size:12px'>"+t+"</span></div>"+"<div class='meta'>"+esc(c.message||"")+"</div>"+"<div class='meta' style='font-size:11px'>جهاز: "+esc((c.device||"").slice(0,12))+" • "+esc(c.os||"")+"</div>";var pre=document.createElement("pre");pre.textContent=c.stack||"";pre.style.cssText="display:none;white-space:pre-wrap;font-size:11px;color:#9aa;margin-top:6px;max-height:200px;overflow:auto";d.style.cursor="pointer";d.onclick=function(){pre.style.display=pre.style.display==="none"?"block":"none";};d.appendChild(pre);box.appendChild(d);});}catch(e){$("crashList").innerHTML="<div class='muted'>✖ "+esc(e.message)+"</div>";}}$("crashRefresh").onclick=loadCrashes;$("crashClear").onclick=async function(){if(!confirm("تمسح كل سجل الأعطال؟"))return;try{await rpc("admin_crash_clear",{p_pass:PASS});toast("اتمسح");loadCrashes();}catch(e){toast("✖ "+e.message);}};
 </script>
 </body></html>
